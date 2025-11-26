@@ -1,98 +1,164 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, Image, Pressable } from "react-native";
+import { moodIntent } from "../intent";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [state, setState] = useState(moodIntent.getState());
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  useEffect(() => {
+    const id = setInterval(() => {
+      setState(moodIntent.getState());
+    }, 150);
+    return () => clearInterval(id);
+  }, []);
+
+  let imageSource;
+  if (state.mood <= 20) {
+    imageSource = require("../../assets/images/gato_triste.jpg");
+  } else if (state.mood >= 80) {
+    imageSource = require("../../assets/images/gato_feliz.jpg");
+  } else {
+    imageSource = require("../../assets/images/gato_neutro.jpg");
+  }
+
+  let moodText = "";
+  if (state.mood <= 20) {
+    moodText = "Muy triste";
+  } else if (state.mood <= 40) {
+    moodText = "Triste";
+  } else if (state.mood <= 60) {
+    moodText = "Neutro";
+  } else if (state.mood <= 80) {
+    moodText = "Contento";
+  } else {
+    moodText = "Muy feliz";
+  }
+
+  let moodDescription = "";
+  if (state.mood <= 20 && state.energy <= 3) {
+    moodDescription = "Tu gato está muy triste y agotado. Necesita descanso urgente.";
+  } else if (state.mood <= 20) {
+    moodDescription = "Tu gato está muy triste. Necesita descanso y momentos divertidos.";
+  } else if (state.mood <= 40) {
+    moodDescription = "Tu gato está algo decaído. Un buen descanso o diversión ayudarían.";
+  } else if (state.mood <= 60) {
+    moodDescription = "Tu gato está neutro. Lo que hagas ahora puede mejorar o empeorar su ánimo.";
+  } else if (state.mood <= 80) {
+    moodDescription = "Tu gato está de buen ánimo. Mantén un equilibrio entre estudio y descanso.";
+  } else if (state.energy <= 3) {
+    moodDescription = "Tu gato está muy feliz, pero casi sin energía. Es momento de descansar.";
+  } else {
+    moodDescription = "Tu gato está muy feliz y con buena energía. ¡Sigue así!";
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.card}>
+        <Text style={styles.title}>Mood Cat</Text>
+        <Text style={styles.subtitle}>Tu estado emocional reflejado en tu gatito</Text>
+
+        <Image source={imageSource} style={styles.catImage} />
+
+        <Text style={styles.infoLabel}>Ánimo actual:</Text>
+        <Text style={styles.moodText}>{moodText} ({state.mood}/100)</Text>
+
+        <Text style={styles.infoLabel}>Energía:</Text>
+        <Text style={styles.energyText}>{state.energy} / 10</Text>
+
+        <Text style={styles.description}>{moodDescription}</Text>
+      </View>
+
+      <View style={styles.buttons}>
+        <Pressable style={styles.buttonBeige} onPress={moodIntent.studiedALot}>
+          <Text style={styles.buttonText}>Estudié mucho</Text>
+        </Pressable>
+        <Pressable style={styles.buttonBeige} onPress={moodIntent.tookARest}>
+          <Text style={styles.buttonText}>Descansé</Text>
+        </Pressable>
+        <Pressable style={styles.buttonBeige} onPress={moodIntent.hadFun}>
+          <Text style={styles.buttonText}>Me divertí</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
+const BEIGE_BG = "#f7ebdc";
+const BEIGE_CARD = "#f3ddc3";
+const BROWN_TEXT = "#5b4636";
+const SOFT_BROWN = "#7a5a44";
+const BUTTON_BEIGE = "#e6c8a8";
+
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    padding: 24,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 20,
+    backgroundColor: BEIGE_BG,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  card: {
+    width: "100%",
+    borderRadius: 20,
+    padding: 20,
+    alignItems: "center",
+    backgroundColor: BEIGE_CARD,
+    elevation: 3,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  title: {
+    fontSize: 26,
+    fontWeight: "bold",
+    color: BROWN_TEXT,
+    marginBottom: 4,
+  },
+  subtitle: {
+    fontSize: 13,
+    color: SOFT_BROWN,
+    textAlign: "center",
+    marginBottom: 10,
+  },
+  catImage: {
+    width: 200,
+    height: 200,
+    marginVertical: 10,
+    borderRadius: 16,
+  },
+  infoLabel: {
+    fontSize: 14,
+    color: SOFT_BROWN,
+    marginTop: 6,
+  },
+  moodText: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: BROWN_TEXT,
+  },
+  energyText: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: BROWN_TEXT,
+  },
+  description: {
+    marginTop: 10,
+    fontSize: 14,
+    textAlign: "center",
+    color: SOFT_BROWN,
+  },
+  buttons: {
+    width: "100%",
+    gap: 10,
+    marginTop: 10,
+  },
+  buttonBeige: {
+    backgroundColor: BUTTON_BEIGE,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  buttonText: {
+    color: BROWN_TEXT,
+    fontSize: 16,
+    fontWeight: "600",
   },
 });
